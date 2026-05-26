@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>인공지능영어1 — 영단어 퀴즈</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --green:#58CC02;--green-d:#4CAD00;--green-s:#3E9000;
+  --blue:#1CB0F6;--blue-d:#18A0E0;
+  --red:#FF4B4B;--red-d:#E03C3C;
+  --yellow:#FFC800;--yellow-d:#E6B400;
+  --purple:#CE82FF;
+  --gray:#AFAFAF;--gray-l:#E5E5E5;--gray-xl:#F7F7F7;
+  --text:#3C3C3C;--text-s:#777;
+  --white:#FFFFFF;--radius:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:'Noto Sans KR',sans-serif;background:#fff;color:var(--text);
+  min-height:100vh;display:flex;flex-direction:column;max-width:480px;margin:0 auto;overscroll-behavior:none}
+
+/* TOP BAR */
+.top-bar{padding:14px 16px 8px;display:flex;align-items:center;gap:12px}
+.close-btn{width:36px;height:36px;border:none;background:none;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  color:var(--gray);font-size:20px;flex-shrink:0;border-radius:50%;transition:background .15s}
+.close-btn:hover{background:var(--gray-xl)}
+.progress-track{flex:1;height:16px;background:var(--gray-l);border-radius:8px;overflow:hidden}
+.progress-fill{height:100%;background:var(--green);border-radius:8px;
+  transition:width .4s cubic-bezier(.34,1.56,.64,1)}
+.hearts{display:flex;gap:3px;flex-shrink:0;font-size:20px;line-height:1}
+.heart{transition:transform .3s}
+.heart.lost{filter:grayscale(1);opacity:.25}
+
+/* MAIN */
+.main{flex:1;padding:16px 16px 8px;display:flex;flex-direction:column}
+.screen{display:none;flex-direction:column;flex:1}
+.screen.active{display:flex}
+
+/* ── MODE SELECT ── */
+.mode-logo{font-family:'Nunito',sans-serif;font-size:26px;font-weight:900;
+  color:var(--green);text-align:center;letter-spacing:-.5px}
+.mode-logo span{color:var(--text)}
+.mode-sub{font-size:14px;color:var(--text-s);text-align:center}
+.mode-cards{display:flex;flex-direction:column;gap:12px;width:100%}
+.mode-card{background:#fff;border:2px solid var(--gray-l);border-radius:var(--radius);
+  padding:16px 18px;cursor:pointer;display:flex;align-items:center;gap:14px;
+  transition:border-color .15s,transform .1s;user-select:none}
+.mode-card:hover{border-color:var(--green)}
+.mode-card:active{transform:scale(.98)}
+.mode-card.selected{border-color:var(--blue);background:#F0F9FF}
+.mode-icon{width:46px;height:46px;border-radius:12px;display:flex;
+  align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.mode-icon.g{background:#E8FDD0}.mode-icon.b{background:#DCF3FD}.mode-icon.y{background:#FFF4CC}
+.mode-card-title{font-size:15px;font-weight:800;color:var(--text)}
+.mode-card-desc{font-size:12px;color:var(--text-s);margin-top:2px}
+.start-btn{width:100%;padding:16px;background:var(--green);color:#fff;border:none;
+  border-radius:var(--radius);font-family:'Nunito',sans-serif;font-size:17px;font-weight:900;
+  cursor:pointer;box-shadow:0 4px 0 var(--green-s);transition:transform .1s,box-shadow .1s}
+.start-btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--green-s)}
+
+/* ── QUIZ ── */
+.quiz-type{font-size:13px;font-weight:800;color:var(--text-s);
+  text-transform:uppercase;letter-spacing:1px;margin-bottom:10px}
+.quiz-unit{display:inline-block;font-size:12px;font-weight:700;color:var(--blue);
+  background:#E8F7FF;border-radius:20px;padding:2px 10px;margin-bottom:22px}
+.quiz-question{font-family:'Nunito',sans-serif;font-size:30px;font-weight:900;
+  color:var(--text);line-height:1.2;margin-bottom:4px;word-break:keep-all}
+
+/* streak bar */
+.streak-wrap{display:flex;align-items:center;gap:8px;margin-bottom:20px}
+.streak-label{font-size:11px;font-weight:800;color:var(--yellow-d);white-space:nowrap}
+.streak-track{flex:1;height:8px;background:var(--gray-l);border-radius:4px;overflow:hidden}
+.streak-fill{height:100%;background:var(--yellow);border-radius:4px;
+  transition:width .35s cubic-bezier(.34,1.56,.64,1)}
+.streak-bonus{font-size:11px;font-weight:800;color:var(--yellow-d);white-space:nowrap}
+
+.choices{display:flex;flex-direction:column;gap:10px;flex:1}
+.choice-btn{width:100%;padding:15px 18px;background:#fff;
+  border:2px solid var(--gray-l);border-bottom-width:4px;
+  border-radius:var(--radius);font-family:'Noto Sans KR',sans-serif;
+  font-size:15px;font-weight:700;color:var(--text);text-align:left;cursor:pointer;
+  display:flex;align-items:center;gap:12px;
+  transition:border-color .1s,background .1s,transform .1s;user-select:none;line-height:1.4}
+.choice-btn:active:not(:disabled){transform:scale(.98)}
+.choice-letter{width:32px;height:32px;flex-shrink:0;border:2px solid var(--gray-l);
+  border-radius:8px;display:flex;align-items:center;justify-content:center;
+  font-family:'Nunito',sans-serif;font-size:14px;font-weight:900;
+  color:var(--gray);transition:all .15s}
+.choice-btn:disabled{cursor:default}
+.choice-btn.correct{background:#E8FDD0;border-color:var(--green);animation:bounceIn .3s ease}
+.choice-btn.correct .choice-letter{background:var(--green);border-color:var(--green);color:#fff}
+.choice-btn.wrong{background:#FFE0E0;border-color:var(--red);animation:shake .4s ease}
+.choice-btn.wrong .choice-letter{background:var(--red);border-color:var(--red);color:#fff}
+.choice-btn.reveal{background:#E8FDD0;border-color:var(--green)}
+.choice-btn.reveal .choice-letter{background:var(--green);border-color:var(--green);color:#fff}
+
+@keyframes bounceIn{0%{transform:scale(1)}40%{transform:scale(1.03)}100%{transform:scale(1)}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}
+  40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+
+/* feedback bar */
+.feedback-bar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);
+  width:100%;max-width:480px;padding:18px 20px 30px;border-radius:20px 20px 0 0;
+  transition:transform .3s cubic-bezier(.34,1.56,.64,1),opacity .2s;
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  z-index:10;transform:translateX(-50%) translateY(100%);opacity:0}
+.feedback-bar.show{transform:translateX(-50%) translateY(0);opacity:1}
+.feedback-bar.ok{background:#D7FFB8}
+.feedback-bar.bad{background:#FFE0E0}
+.feedback-bar.bonus{background:#FFF4CC}
+.fb-left{display:flex;align-items:center;gap:12px}
+.fb-icon{font-size:34px;line-height:1}
+.fb-title{font-family:'Nunito',sans-serif;font-size:17px;font-weight:900}
+.feedback-bar.ok   .fb-title{color:var(--green-d)}
+.feedback-bar.bad  .fb-title{color:var(--red-d)}
+.feedback-bar.bonus .fb-title{color:var(--yellow-d)}
+.fb-answer{font-size:13px;color:var(--text-s);margin-top:2px;font-weight:500}
+.feedback-bar.bad   .fb-answer{color:var(--red-d);font-weight:700}
+.feedback-bar.bonus .fb-answer{color:var(--yellow-d);font-weight:700}
+.next-btn{flex-shrink:0;padding:13px 20px;border:none;border-radius:14px;
+  font-family:'Nunito',sans-serif;font-size:15px;font-weight:900;cursor:pointer;
+  box-shadow:0 4px 0 rgba(0,0,0,.12);transition:transform .1s,box-shadow .1s;letter-spacing:.2px}
+.next-btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.12)}
+.feedback-bar.ok    .next-btn{background:var(--green);color:#fff;box-shadow:0 4px 0 var(--green-s)}
+.feedback-bar.bad   .next-btn{background:var(--red);color:#fff;box-shadow:0 4px 0 var(--red-d)}
+.feedback-bar.bonus .next-btn{background:var(--yellow);color:#fff;box-shadow:0 4px 0 var(--yellow-d)}
+
+/* live wrong panel */
+.wrong-live{margin-top:16px;border:2px solid #FFE0E0;border-radius:var(--radius);overflow:hidden;background:#fff}
+.wrong-live-header{background:#FFE0E0;padding:9px 14px;display:flex;align-items:center;
+  justify-content:space-between;cursor:pointer;user-select:none}
+.wl-title{font-family:'Nunito',sans-serif;font-size:13px;font-weight:900;
+  color:var(--red-d);display:flex;align-items:center;gap:8px}
+.wl-badge{background:var(--red);color:#fff;font-size:11px;font-weight:900;
+  padding:1px 8px;border-radius:20px}
+.wl-toggle{font-size:12px;color:var(--red-d)}
+.wl-list{max-height:0;overflow:hidden;transition:max-height .3s ease}
+.wl-list.open{max-height:400px}
+.wl-item{display:flex;align-items:center;gap:8px;padding:9px 14px;
+  border-top:1px solid #FFE0E0;animation:slideDown .25s ease}
+@keyframes slideDown{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+.wl-unit{font-size:10px;color:var(--gray);background:var(--gray-xl);border-radius:4px;
+  padding:1px 6px;flex-shrink:0;font-weight:700}
+.wl-en{font-size:13px;font-weight:800;color:var(--text);flex:1}
+.wl-arr{font-size:12px;color:#FCA5A5;flex-shrink:0}
+.wl-ko{font-size:13px;font-weight:700;color:var(--red-d);flex-shrink:0}
+
+.fb-spacer{height:100px;flex-shrink:0}
+
+/* ── GAME OVER ── */
+#screen-gameover{justify-content:center;align-items:center;text-align:center;gap:20px;padding-bottom:60px}
+.go-emoji{font-size:72px;animation:pop .5s cubic-bezier(.34,1.56,.64,1)}
+.go-title{font-family:'Nunito',sans-serif;font-size:26px;font-weight:900;color:var(--red-d)}
+.go-msg{font-size:14px;color:var(--text-s);line-height:1.6;max-width:280px}
+.go-btns{display:flex;flex-direction:column;gap:10px;width:100%}
+.go-btn{width:100%;padding:15px;border:none;border-radius:var(--radius);
+  font-family:'Nunito',sans-serif;font-size:16px;font-weight:900;
+  cursor:pointer;transition:transform .1s,box-shadow .1s}
+.go-btn:active{transform:translateY(3px)}
+.go-btn.retry{background:var(--red);color:#fff;box-shadow:0 4px 0 var(--red-d)}
+.go-btn.home{background:var(--gray-xl);color:var(--text-s);border:2px solid var(--gray-l)}
+
+/* ── SUCCESS ── */
+#screen-success{justify-content:center;align-items:center;text-align:center;gap:0;padding-bottom:40px;overflow-y:auto}
+.su-emoji{font-size:72px;margin-bottom:14px;animation:pop .5s cubic-bezier(.34,1.56,.64,1)}
+.su-title{font-family:'Nunito',sans-serif;font-size:28px;font-weight:900;color:var(--green-d);margin-bottom:6px}
+.su-msg{font-size:14px;color:var(--text-s);margin-bottom:24px}
+.su-stats{display:flex;gap:10px;justify-content:center;width:100%;margin-bottom:24px}
+.su-stat{flex:1;background:var(--gray-xl);border-radius:14px;padding:14px 10px;text-align:center}
+.su-stat-n{font-family:'Nunito',sans-serif;font-size:26px;font-weight:900}
+.su-stat-l{font-size:11px;color:var(--text-s);font-weight:700;margin-top:2px}
+.su-stat.green .su-stat-n{color:var(--green)}
+.su-stat.red   .su-stat-n{color:var(--red)}
+.su-stat.blue  .su-stat-n{color:var(--blue)}
+.su-btns{display:flex;flex-direction:column;gap:10px;width:100%;margin-bottom:16px}
+.su-btn{width:100%;padding:15px;border:none;border-radius:var(--radius);
+  font-family:'Nunito',sans-serif;font-size:16px;font-weight:900;
+  cursor:pointer;transition:transform .1s,box-shadow .1s}
+.su-btn:active{transform:translateY(3px)}
+.su-btn.primary{background:var(--green);color:#fff;box-shadow:0 4px 0 var(--green-s)}
+.su-btn.secondary{background:var(--red);color:#fff;box-shadow:0 4px 0 var(--red-d)}
+.su-btn.ghost{background:var(--gray-xl);color:var(--text-s);border:2px solid var(--gray-l)}
+.su-wrong-title{font-family:'Nunito',sans-serif;font-size:13px;font-weight:900;
+  color:var(--red-d);text-align:left;margin-bottom:8px}
+.su-wrong-list{border:2px solid #FFE0E0;border-radius:14px;overflow:hidden;width:100%}
+.su-wl-item{display:flex;align-items:center;gap:8px;padding:9px 13px;background:#fff;
+  border-bottom:1px solid #FFE0E0}
+.su-wl-item:last-child{border-bottom:none}
+.su-wl-item:nth-child(even){background:#FFFAFA}
+
+@keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
+@keyframes heartPop{0%{transform:scale(1)}50%{transform:scale(1.5)}100%{transform:scale(1)}}
+.heart-pop{animation:heartPop .4s ease}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="top-bar" id="top-bar">
+  <button class="close-btn" onclick="goHome()">✕</button>
+  <div class="progress-track"><div class="progress-fill" id="prog" style="width:0%"></div></div>
+  <div class="hearts" id="hearts">
+    <span class="heart" id="h1">❤️</span>
+    <span class="heart" id="h2">❤️</span>
+    <span class="heart" id="h3">❤️</span>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- MODE SELECT -->
+  <div class="screen active" id="screen-mode" style="gap:18px;padding-top:8px">
+    <div>
+      <div class="mode-logo">인공지능영어1<br><span style="font-size:20px;color:var(--text-s)">영단어 퀴즈</span></div>
+      <div class="mode-sub" style="margin-top:6px">100문제 랜덤 도전 · Unit 1~5</div>
+    </div>
+    <div class="mode-cards">
+      <div class="mode-card selected" id="mc-ko" onclick="selectMode('ko')">
+        <div class="mode-icon g">🇰🇷</div>
+        <div style="flex:1">
+          <div class="mode-card-title">영어 → 한국어</div>
+          <div class="mode-card-desc">영어 단어를 보고 뜻 맞추기</div>
+        </div>
+        <span id="mc-ko-check" style="font-size:18px;color:var(--blue)">✓</span>
+      </div>
+      <div class="mode-card" id="mc-en" onclick="selectMode('en')">
+        <div class="mode-icon b">🇺🇸</div>
+        <div style="flex:1">
+          <div class="mode-card-title">한국어 → 영어</div>
+          <div class="mode-card-desc">뜻을 보고 영어 단어 맞추기</div>
+        </div>
+        <span id="mc-en-check" style="font-size:18px;color:transparent">✓</span>
+      </div>
+      <div class="mode-card" id="mc-mix" onclick="selectMode('mix')">
+        <div class="mode-icon y">🔀</div>
+        <div style="flex:1">
+          <div class="mode-card-title">랜덤 혼합</div>
+          <div class="mode-card-desc">두 방향을 섞어서 도전!</div>
+        </div>
+        <span id="mc-mix-check" style="font-size:18px;color:transparent">✓</span>
+      </div>
+    </div>
+    <div style="background:var(--gray-xl);border-radius:var(--radius);padding:12px 16px;font-size:12px;color:var(--text-s);line-height:1.7">
+      ❤️ 하트 3개로 시작<br>
+      🔥 5연속 정답 → 하트 +1<br>
+      💔 틀리면 하트 1개 감소 · 0개면 게임 오버
+    </div>
+    <button class="start-btn" onclick="startQuiz()">100문제 시작하기 →</button>
+  </div>
+
+  <!-- QUIZ -->
+  <div class="screen" id="screen-quiz">
+    <div class="quiz-type" id="q-type">한국어 뜻을 고르세요</div>
+    <div class="quiz-unit" id="q-unit">UNIT 1</div>
+    <div class="quiz-question" id="q-word">word</div>
+
+    <!-- streak bar -->
+    <div class="streak-wrap">
+      <div class="streak-label" id="streak-label">🔥 0</div>
+      <div class="streak-track"><div class="streak-fill" id="streak-fill" style="width:0%"></div></div>
+      <div class="streak-bonus">+❤️@5연속</div>
+    </div>
+
+    <div class="choices" id="choices"></div>
+    <div class="fb-spacer"></div>
+
+    <!-- live wrong panel -->
+    <div class="wrong-live" id="wrong-live" style="display:none">
+      <div class="wrong-live-header" onclick="togglePanel()">
+        <div class="wl-title">틀린 단어 <span class="wl-badge" id="wl-badge">0</span></div>
+        <span class="wl-toggle" id="wl-toggle">▼ 보기</span>
+      </div>
+      <div class="wl-list" id="wl-list"></div>
+    </div>
+  </div>
+
+  <!-- GAME OVER -->
+  <div class="screen" id="screen-gameover">
+    <div class="go-emoji" id="go-emoji">💔</div>
+    <div class="go-title" id="go-title">하트가 다 소모됐어요!</div>
+    <div class="go-msg" id="go-msg">포기하지 말고 다시 도전해봐요!</div>
+    <div class="go-btns">
+      <button class="go-btn retry" onclick="startQuiz()">다시 한번 더 도전! 💪</button>
+      <button class="go-btn home" onclick="goHome()">모드 변경</button>
+    </div>
+  </div>
+
+  <!-- SUCCESS -->
+  <div class="screen" id="screen-success" style="gap:0">
+    <div class="su-emoji" id="su-emoji">🏆</div>
+    <div class="su-title" id="su-title">성공!</div>
+    <div class="su-msg" id="su-msg">100문제 완주!</div>
+    <div class="su-stats">
+      <div class="su-stat green"><div class="su-stat-n" id="su-correct">0</div><div class="su-stat-l">정답</div></div>
+      <div class="su-stat red"  ><div class="su-stat-n" id="su-wrong">0</div><div class="su-stat-l">오답</div></div>
+      <div class="su-stat blue" ><div class="su-stat-n" id="su-pct">0%</div><div class="su-stat-l">정답률</div></div>
+    </div>
+    <div class="su-btns">
+      <button class="su-btn primary" onclick="startQuiz()">다시 도전하기</button>
+      <button class="su-btn secondary" id="su-retry-wrong" onclick="startReview()" style="display:none">오답만 다시 풀기</button>
+      <button class="su-btn ghost" onclick="goHome()">모드 변경</button>
+    </div>
+    <div id="su-wrong-section" style="width:100%;display:none">
+      <div class="su-wrong-title">틀린 단어 목록</div>
+      <div class="su-wrong-list" id="su-wrong-list"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- FEEDBACK BAR -->
+<div class="feedback-bar" id="feedback-bar">
+  <div class="fb-left">
+    <div class="fb-icon" id="fb-icon">🎉</div>
+    <div>
+      <div class="fb-title" id="fb-title">정답!</div>
+      <div class="fb-answer" id="fb-answer"></div>
+    </div>
+  </div>
+  <button class="next-btn" onclick="next()">계속</button>
+</div>
+
+<script>
+var ALL_WORDS=[
+  {u:1,en:"arrive",ko:"도착하다"},{u:1,en:"free",ko:"무료의"},{u:1,en:"on sale",ko:"할인 판매 중인"},{u:1,en:"on time",ko:"제시간에"},
+  {u:1,en:"salesperson",ko:"영업사원, 판매원"},{u:1,en:"head office",ko:"본사"},{u:1,en:"finish",ko:"끝내다"},{u:1,en:"participate",ko:"참석하다"},
+  {u:1,en:"designer",ko:"디자이너"},{u:1,en:"advice",ko:"충고"},{u:1,en:"fix",ko:"수리하다"},{u:1,en:"receipt",ko:"영수증"},
+  {u:1,en:"presentation",ko:"발표"},{u:1,en:"expert",ko:"전문가"},{u:1,en:"receive",ko:"받다"},{u:1,en:"helpful",ko:"도움이 되는"},
+  {u:1,en:"station",ko:"(기차) 역"},{u:1,en:"tired",ko:"피곤한"},{u:1,en:"hire",ko:"채용하다"},{u:1,en:"unattended",ko:"방치된"},
+  {u:1,en:"attend",ko:"참석하다"},{u:1,en:"perfect",ko:"완벽한"},{u:1,en:"offer",ko:"제공하다"},{u:1,en:"nervous",ko:"긴장한"},
+  {u:1,en:"writer",ko:"작가"},{u:1,en:"document",ko:"서류"},{u:1,en:"interesting",ko:"흥미로운"},{u:1,en:"out of town",ko:"출장 간"},
+  {u:1,en:"sales",ko:"영업, 판매"},{u:1,en:"successful",ko:"성공적인"},{u:1,en:"out of stock",ko:"품절인"},{u:1,en:"equipment",ko:"장비"},
+  {u:1,en:"boring",ko:"지루한"},{u:1,en:"famous",ko:"유명한"},{u:1,en:"popular",ko:"인기 있는"},{u:1,en:"flight",ko:"항공편"},
+  {u:1,en:"healthy",ko:"건강한"},{u:1,en:"look for",ko:"~을 찾다"},{u:1,en:"supervisor",ko:"감독관, 상사"},{u:1,en:"personnel",ko:"인사과"},
+  {u:1,en:"address",ko:"주소"},{u:1,en:"local",ko:"지역의"},{u:1,en:"informative",ko:"유익한"},{u:1,en:"memo",ko:"회람"},
+  {u:1,en:"department",ko:"부서"},{u:1,en:"inspection",ko:"점검"},{u:1,en:"depart",ko:"출발하다"},{u:1,en:"factory",ko:"공장"},
+  {u:1,en:"employee",ko:"직원"},{u:1,en:"remind",ko:"상기시키다"},{u:1,en:"conduct",ko:"실시하다"},{u:1,en:"at all times",ko:"항상"},
+  {u:1,en:"survey",ko:"설문조사"},{u:1,en:"cleanness",ko:"청결함"},{u:1,en:"delivery",ko:"배송"},{u:1,en:"checklist",ko:"점검표"},
+  {u:2,en:"client",ko:"고객"},{u:2,en:"special",ko:"특별한"},{u:2,en:"location",ko:"장소"},{u:2,en:"recent",ko:"최근의"},
+  {u:2,en:"director",ko:"이사"},{u:2,en:"reduce",ko:"줄이다"},{u:2,en:"assistant",ko:"조수"},{u:2,en:"sharp",ko:"급격한"},
+  {u:2,en:"review",ko:"검토하다"},{u:2,en:"machine",ko:"기계"},{u:2,en:"proposal",ko:"제안(서)"},{u:2,en:"devote",ko:"헌신하다"},
+  {u:2,en:"safe",ko:"안전한"},{u:2,en:"research",ko:"연구"},{u:2,en:"decision",ko:"결정"},{u:2,en:"fasten",ko:"매다"},
+  {u:2,en:"pay raise",ko:"월급 인상"},{u:2,en:"seatbelt",ko:"안전띠"},{u:2,en:"application",ko:"지원(서)"},{u:2,en:"meal",ko:"식사"},
+  {u:2,en:"reservation",ko:"예약"},{u:2,en:"handle",ko:"처리하다"},{u:2,en:"appointment",ko:"약속"},{u:2,en:"serve",ko:"근무하다"},
+  {u:2,en:"assistance",ko:"도움"},{u:2,en:"choose",ko:"선택하다"},{u:2,en:"conference",ko:"회의"},{u:2,en:"commit",ko:"전념하다"},
+  {u:2,en:"facility",ko:"시설"},{u:2,en:"confidential",ko:"기밀의"},{u:2,en:"safety",ko:"안전"},{u:2,en:"promote",ko:"승진시키다"},
+  {u:2,en:"coworker",ko:"동료"},{u:2,en:"spread",ko:"퍼지다"},{u:2,en:"customer",ko:"고객"},{u:2,en:"increase",ko:"증가하다"},
+  {u:2,en:"refund",ko:"환불"},{u:2,en:"exchange",ko:"교환하다"},{u:2,en:"estimate",ko:"견적(서)"},{u:2,en:"lecture",ko:"강좌, 강연"},
+  {u:2,en:"benefit",ko:"혜택"},{u:2,en:"promotion",ko:"홍보, 촉진"},{u:2,en:"permit",ko:"허가증"},{u:2,en:"reserve",ko:"예약하다"},
+  {u:2,en:"access",ko:"접근"},{u:2,en:"purchase",ko:"구매하다"},{u:2,en:"luggage",ko:"수화물"},{u:2,en:"consent",ko:"동의하다"},
+  {u:2,en:"fluent",ko:"유창한"},{u:2,en:"furniture",ko:"가구"},{u:2,en:"agreement",ko:"합의"},{u:2,en:"replace",ko:"교체하다"},
+  {u:3,en:"reasonable",ko:"합리적인"},{u:3,en:"rapidly",ko:"신속하게"},{u:3,en:"deliver",ko:"배달하다"},{u:3,en:"damaged",ko:"손상된"},
+  {u:3,en:"package",ko:"소포"},{u:3,en:"reception",ko:"환영회"},{u:3,en:"absence",ko:"부재"},{u:3,en:"be likely to",ko:"~할 것 같다"},
+  {u:3,en:"be eligible for",ko:"~받을 자격이 있다"},{u:3,en:"resign",ko:"사임하다"},{u:3,en:"various",ko:"다양한"},{u:3,en:"the board",ko:"이사회"},
+  {u:3,en:"tourist attraction",ko:"관광 명소"},{u:3,en:"carefully",ko:"신중하게"},{u:3,en:"lengthy",ko:"너무 긴, 장황한"},{u:3,en:"considerably",ko:"상당히"},
+  {u:3,en:"policy",ko:"정책"},{u:3,en:"annually",ko:"매년"},{u:3,en:"available",ko:"이용 가능한"},{u:3,en:"booking",ko:"예약"},
+  {u:3,en:"considerable",ko:"상당한"},{u:3,en:"essential",ko:"필수적인"},{u:3,en:"appreciate",ko:"고마워하다"},{u:3,en:"mistake",ko:"실수"},
+  {u:3,en:"be responsible for",ko:"~에 책임이 있다"},{u:3,en:"delay",ko:"지연"},{u:3,en:"several",ko:"몇몇의"},{u:3,en:"effort",ko:"노력"},
+  {u:3,en:"accept",ko:"수용하다"},{u:3,en:"apologize",ko:"사과하다"},{u:3,en:"commute",ko:"통근하다"},{u:3,en:"salary",ko:"월급"},
+  {u:3,en:"dramatically",ko:"급속하게"},{u:3,en:"a variety of",ko:"다양한"},{u:3,en:"confirm",ko:"확인하다"},{u:3,en:"recommend",ko:"추천하다"},
+  {u:3,en:"unfortunately",ko:"안타깝게도"},{u:3,en:"position",ko:"직책"},{u:3,en:"currently",ko:"현재"},{u:3,en:"discussion",ko:"논의, 토론"},
+  {u:4,en:"overtime",ko:"초과 근무"},{u:4,en:"be exposed to",ko:"~에 노출되다"},{u:4,en:"shortly",ko:"곧"},{u:4,en:"place an order",ko:"주문하다"},
+  {u:4,en:"job fair",ko:"취업 박람회"},{u:4,en:"major",ko:"전공"},{u:4,en:"land",ko:"착륙하다"},{u:4,en:"host",ko:"주최하다"},
+  {u:4,en:"submit",ko:"제출하다"},{u:4,en:"accountant",ko:"회계사"},{u:4,en:"picnic",ko:"소풍, 야유회"},{u:4,en:"apply",ko:"지원하다"},
+  {u:4,en:"cancel",ko:"취소하다"},{u:4,en:"enclose",ko:"동봉하다"},{u:4,en:"in advance",ko:"미리"},{u:4,en:"office supply",ko:"사무용품"},
+  {u:4,en:"CEO",ko:"최고경영자"},{u:4,en:"include",ko:"포함하다"},{u:4,en:"board meeting",ko:"이사회"},{u:4,en:"ceremony",ko:"의식, 기념식"},
+  {u:4,en:"headquarters",ko:"본사"},{u:4,en:"retire",ko:"은퇴하다"},{u:4,en:"double",ko:"두 배가 되다"},{u:4,en:"attendee",ko:"참석자"},
+  {u:4,en:"arrangement",ko:"준비"},{u:4,en:"weekly",ko:"주간의, 매주"},{u:4,en:"postpone",ko:"연기하다"},{u:4,en:"renovation",ko:"보수, 개조"},
+  {u:4,en:"exhibition",ko:"전시회"},{u:4,en:"warranty",ko:"품질보증서"},{u:4,en:"device",ko:"전자기기"},{u:4,en:"repair",ko:"수리하다"},
+  {u:4,en:"resume",ko:"이력서"},{u:4,en:"be interested in",ko:"~에 관심이 있다"},{u:4,en:"lead",ko:"이끌다"},{u:4,en:"ad",ko:"광고"},
+  {u:5,en:"hire",ko:"고용하다"},{u:5,en:"secure",ko:"안정된"},{u:5,en:"deadline",ko:"마감일"},{u:5,en:"contract",ko:"계약(서)"},
+  {u:5,en:"annual budget",ko:"연간 예산"},{u:5,en:"goal",ko:"목표"},{u:5,en:"opportunity",ko:"기회"},{u:5,en:"attempt",ko:"시도"},
+  {u:5,en:"ability",ko:"능력"},{u:5,en:"improve",ko:"개선하다"},{u:5,en:"profit",ko:"이윤"},{u:5,en:"install",ko:"설치하다"},
+  {u:5,en:"security",ko:"보안"},{u:5,en:"merger",ko:"합병"},{u:5,en:"relation",ko:"관계"},{u:5,en:"promote",ko:"홍보하다"},
+  {u:5,en:"product",ko:"제품"},{u:5,en:"concern",ko:"관심사"},{u:5,en:"journalist",ko:"기자"},{u:5,en:"manual",ko:"안내서"},
+  {u:5,en:"fine",ko:"벌금"},{u:5,en:"sign",ko:"서명하다"},{u:5,en:"book",ko:"예약하다"},{u:5,en:"require",ko:"요구하다"},
+  {u:5,en:"colleague",ko:"동료"},{u:5,en:"attendance",ko:"출석, 참석"},{u:5,en:"complete",ko:"완성하다"},{u:5,en:"deal with",ko:"~을 다루다"},
+  {u:5,en:"be able to V",ko:"~을 할 수 있다"},{u:5,en:"be scheduled to V",ko:"~하기로 예정되다"},{u:5,en:"be dedicated to -ing",ko:"~에 헌신하다"},
+  {u:5,en:"contribute to -ing",ko:"~에 공헌하다"},{u:5,en:"for free",ko:"무료로"},{u:5,en:"representative",ko:"상담원, 대표"},
+  {u:5,en:"extension",ko:"내선 번호"},{u:5,en:"working conditions",ko:"작업 환경"},{u:5,en:"charity",ko:"자선"},{u:5,en:"expense",ko:"경비, 지출"},
+];
+
+var LETTERS=['A','B','C','D'];
+var queue=[],idx=0,correct=0,wrong=0,mode='ko',answered=false;
+var wrongWords=[],isReviewMode=false,panelOpen=false;
+var hearts=3,maxHearts=5,streak=0;
+var TOTAL=100;
+
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/'/g,'&#39;')}
+function shuffle(a){return a.slice().sort(function(){return Math.random()-.5;})}
+function pick100(){return shuffle(ALL_WORDS).slice(0,TOTAL);}
+
+function showScreen(id){
+  ['screen-mode','screen-quiz','screen-gameover','screen-success'].forEach(function(s){
+    document.getElementById(s).classList.remove('active');
+  });
+  document.getElementById(id).classList.add('active');
+  hideFeedback();
+}
+function goHome(){showScreen('screen-mode');}
+
+// mode select
+var curMode='ko';
+function selectMode(m){
+  curMode=m;
+  ['ko','en','mix'].forEach(function(x){
+    document.getElementById('mc-'+x).classList.toggle('selected',x===m);
+    document.getElementById('mc-'+x+'-check').style.color=x===m?'var(--blue)':'transparent';
+  });
+}
+
+function startQuiz(){
+  mode=curMode;
+  isReviewMode=false; wrongWords=[];
+  queue=pick100(); idx=0; correct=0; wrong=0; answered=false;
+  hearts=3; streak=0;
+  updateHearts(); updateStreak();
+  document.getElementById('wrong-live').style.display='none';
+  document.getElementById('wl-list').innerHTML='';
+  panelOpen=false;
+  showScreen('screen-quiz');
+  showQ();
+}
+
+function startReview(){
+  if(!wrongWords.length)return;
+  isReviewMode=true;
+  var prev=wrongWords.slice(); wrongWords=[];
+  queue=shuffle(prev); idx=0; correct=0; wrong=0; answered=false;
+  hearts=3; streak=0;
+  updateHearts(); updateStreak();
+  document.getElementById('wrong-live').style.display='none';
+  document.getElementById('wl-list').innerHTML='';
+  panelOpen=false;
+  showScreen('screen-quiz');
+  showQ();
+}
+
+function updateHearts(){
+  // render dynamic hearts
+  var el=document.getElementById('hearts');
+  var html='';
+  for(var i=1;i<=Math.max(maxHearts,hearts);i++){
+    html+='<span class="heart'+(i>hearts?' lost':'')+'" id="h'+i+'">❤️</span>';
+  }
+  el.innerHTML=html;
+}
+
+function animateHeart(id){
+  var el=document.getElementById(id);
+  if(!el)return;
+  el.classList.add('heart-pop');
+  setTimeout(function(){el.classList.remove('heart-pop');},500);
+}
+
+function updateStreak(){
+  var pct=Math.min(streak/5*100,100);
+  document.getElementById('streak-fill').style.width=pct+'%';
+  document.getElementById('streak-label').textContent='🔥 '+streak;
+}
+
+function getDir(){
+  if(mode==='ko')return'ko';
+  if(mode==='en')return'en';
+  return Math.random()<.5?'ko':'en';
+}
+
+function showQ(){
+  if(idx>=queue.length){showSuccess();return;}
+  var w=queue[idx];
+  var dir=getDir();
+  var ask=dir==='ko'?w.en:w.ko;
+  var ans=dir==='ko'?w.ko:w.en;
+  var hint=dir==='ko'?'한국어 뜻을 고르세요':'영어 단어를 고르세요';
+  var pool=ALL_WORDS.filter(function(x){return x!==w;});
+  var wrongs=shuffle(pool).slice(0,3).map(function(x){return dir==='ko'?x.ko:x.en;});
+  var opts=shuffle([ans].concat(wrongs));
+
+  document.getElementById('q-type').textContent=hint;
+  document.getElementById('q-unit').textContent='UNIT '+w.u;
+  document.getElementById('q-word').textContent=ask;
+  document.getElementById('prog').style.width=Math.round(idx/TOTAL*100)+'%';
+
+  document.getElementById('choices').innerHTML=opts.map(function(o,i){
+    return '<button class="choice-btn" data-val="'+esc(o)+'" data-ans="'+esc(ans)+'" onclick="pickAns(this)">'+
+      '<span class="choice-letter">'+LETTERS[i]+'</span>'+esc(o)+'</button>';
+  }).join('');
+  answered=false;
+}
+
+function pickAns(btn){
+  if(answered)return;
+  answered=true;
+  var chosen=btn.dataset.val;
+  var ans=btn.dataset.ans;
+  var w=queue[idx];
+  var isOk=chosen===ans;
+
+  document.querySelectorAll('.choice-btn').forEach(function(b){b.disabled=true;});
+
+  if(isOk){
+    correct++; streak++;
+    btn.classList.add('correct');
+
+    if(streak>0&&streak%5===0){
+      // bonus heart
+      hearts=Math.min(hearts+1,maxHearts+hearts); // uncapped, allow beyond 5
+      updateHearts();
+      // animate newest heart
+      setTimeout(function(){animateHeart('h'+hearts);},100);
+      showFeedback('bonus','🎁','하트 +1!','5연속 정답! 하트가 늘었어요 ❤️');
+    } else {
+      showFeedback('ok','🎉','정답!','계속 화이팅!');
+    }
+    updateStreak();
+  } else {
+    wrong++; streak=0;
+    hearts--;
+    btn.classList.add('wrong');
+    document.querySelectorAll('.choice-btn').forEach(function(b){
+      if(b.dataset.val===ans)b.classList.add('reveal');
+    });
+    if(!wrongWords.find(function(x){return x.en===w.en;})){
+      wrongWords.push(w);
+      addToPanel(w);
+    }
+    updateStreak();
+    updateHearts();
+
+    if(hearts<=0){
+      showFeedback('bad','💔','하트 소모!','정답: '+ans);
+      // delay gameover
+      var origNext=document.querySelector('.next-btn');
+      if(origNext) origNext.setAttribute('onclick','showGameOver()');
+    } else {
+      showFeedback('bad','💔','틀렸어요','정답: '+ans);
+    }
+  }
+  idx++;
+}
+
+function showFeedback(type,icon,title,answer){
+  var bar=document.getElementById('feedback-bar');
+  var nextHandler= type==='bad'&&hearts<=0 ? 'showGameOver()' : 'next()';
+  bar.className='feedback-bar show '+type;
+  document.getElementById('fb-icon').textContent=icon;
+  document.getElementById('fb-title').textContent=title;
+  document.getElementById('fb-answer').textContent=answer;
+  bar.querySelector('.next-btn').setAttribute('onclick',nextHandler);
+}
+
+function hideFeedback(){
+  document.getElementById('feedback-bar').className='feedback-bar';
+  document.getElementById('feedback-bar').querySelector('.next-btn').setAttribute('onclick','next()');
+}
+
+function next(){
+  hideFeedback();
+  setTimeout(function(){showQ();},180);
+}
+
+function addToPanel(w){
+  var panel=document.getElementById('wrong-live');
+  panel.style.display='block';
+  document.getElementById('wl-badge').textContent=wrongWords.length;
+  var list=document.getElementById('wl-list');
+  if(panelOpen)list.classList.add('open');
+  var item=document.createElement('div');
+  item.className='wl-item';
+  item.innerHTML='<span class="wl-unit">U'+w.u+'</span><span class="wl-en">'+esc(w.en)+'</span><span class="wl-arr">→</span><span class="wl-ko">'+esc(w.ko)+'</span>';
+  list.insertBefore(item,list.firstChild);
+}
+
+function togglePanel(){
+  panelOpen=!panelOpen;
+  document.getElementById('wl-list').classList.toggle('open',panelOpen);
+  document.getElementById('wl-toggle').textContent=panelOpen?'▲ 접기':'▼ 보기';
+}
+
+// GAME OVER
+var GO_MSGS=[
+  {t:'포기하지 마세요!',m:'공부하고 다시 오세요. 분명 잘 될 거예요 📚'},
+  {t:'아쉽게도 실패!',m:'다시 한번 더 도전해봐요. 포기란 없어요! 💪'},
+  {t:'조금만 더!',m:'한 번 더 보고 오면 분명 클리어할 수 있어요 🔥'},
+  {t:'거의 다 왔어요!',m:'단어를 좀 더 보고 도전해봐요. 화이팅! 🌟'},
+];
+function showGameOver(){
+  var r=GO_MSGS[Math.floor(Math.random()*GO_MSGS.length)];
+  document.getElementById('go-emoji').textContent='💔';
+  document.getElementById('go-title').textContent=r.t;
+  document.getElementById('go-msg').textContent=r.m;
+  hideFeedback();
+  showScreen('screen-gameover');
+}
+
+// SUCCESS
+var SU_DATA=[
+  {pct:100, emoji:'🏆', title:'만점 성공!', msg:'완벽해요! 시험 준비 완료! 🎓'},
+  {pct:90,  emoji:'🥇', title:'대단해요!',  msg:'거의 완벽에 가깝네요! 시험 대박 🔥'},
+  {pct:70,  emoji:'🎉', title:'잘했어요!',  msg:'꽤 잘했어요! 조금만 더 보면 완벽! ✨'},
+  {pct:50,  emoji:'💪', title:'수고했어요!', msg:'조금 더 연습해봐요. 분명 잘 될 거예요!'},
+  {pct:0,   emoji:'😅', title:'아쉬워요!',  msg:'틀린 단어들을 다시 복습해봐요 📖'},
+];
+function showSuccess(){
+  var total=correct+wrong;
+  var pct=total?Math.round(correct/total*100):100;
+  var data=SU_DATA[0];
+  for(var i=0;i<SU_DATA.length;i++){if(pct>=SU_DATA[i].pct){data=SU_DATA[i];break;}}
+
+  document.getElementById('su-emoji').textContent=data.emoji;
+  document.getElementById('su-title').textContent=data.title;
+  document.getElementById('su-msg').textContent='100문제 완주! 정답률 '+pct+'%';
+  document.getElementById('su-correct').textContent=correct;
+  document.getElementById('su-wrong').textContent=wrong;
+  document.getElementById('su-pct').textContent=pct+'%';
+
+  var retryBtn=document.getElementById('su-retry-wrong');
+  retryBtn.style.display=wrongWords.length?'block':'none';
+  retryBtn.textContent='오답만 다시 풀기 ('+wrongWords.length+'개)';
+
+  var section=document.getElementById('su-wrong-section');
+  var list=document.getElementById('su-wrong-list');
+  if(wrongWords.length){
+    section.style.display='block';
+    list.innerHTML=wrongWords.map(function(w){
+      return '<div class="su-wl-item">'+
+        '<span class="wl-unit">U'+w.u+'</span>'+
+        '<span class="wl-en" style="flex:1;font-size:13px;font-weight:800">'+esc(w.en)+'</span>'+
+        '<span class="wl-arr">→</span>'+
+        '<span class="wl-ko" style="font-size:13px;font-weight:700;color:var(--red-d)">'+esc(w.ko)+'</span>'+
+        '</div>';
+    }).join('');
+  } else {
+    section.style.display='none';
+  }
+  hideFeedback();
+  showScreen('screen-success');
+}
+</script>
+</body>
+</html>
